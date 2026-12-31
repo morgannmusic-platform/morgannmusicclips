@@ -1,0 +1,21 @@
+{
+  "routes": [
+    {
+      "routePath": "/sitemap.xml",
+      "mountPath": "/",
+      "method": "",
+      "module": [
+        "sitemap.xml.js:onRequest"
+      ]
+    },
+    {
+      "routePath": "/",
+      "mountPath": "/",
+      "method": "",
+      "middleware": [
+        "_middleware.js:onRequest"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}
