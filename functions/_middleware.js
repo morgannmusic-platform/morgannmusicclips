@@ -73,6 +73,11 @@ function uploadDate(clip) {
     return undefined;
 }
 
+/* Titre et description des sorties et des clips (identiques dans sitemap.xml.js) */
+const pageTitle = (name, artist) => `${name} de ${artist} sur ${SITE_NAME}`;
+const pageDescription = (name, artist) =>
+    `Découvrez ${pageTitle(name, artist)} | Distribué par Morgann Music CP | Tous les droits sont réservés à ${artist}`;
+
 /* Clips en ligne, reliés à leur sortie */
 async function loadCatalog() {
     const [clipsData, releasesData] = await Promise.all([
@@ -147,8 +152,8 @@ function describePage(parts, clips, url) {
     if (parts.length === 2) {
         return {
             type: "website",
-            title: `${clip.releaseTitle} de ${clip.artist} : les clips sur ${SITE_NAME}`,
-            description: `Regardez les clips de ${clip.releaseTitle}, la sortie de ${clip.artist}.`,
+            title: pageTitle(clip.releaseTitle, clip.artist),
+            description: pageDescription(clip.releaseTitle, clip.artist),
             image: clip.cover || image,
             path: clip.releasePath,
             body: list(found.map((c) => [c.path, c.title])),
@@ -156,10 +161,10 @@ function describePage(parts, clips, url) {
         };
     }
 
-    const description = `Regardez le clip ${clip.title} de ${clip.artist} sur ${SITE_NAME}.`;
+    const description = pageDescription(clip.title, clip.artist);
     return {
         type: "video.other",
-        title: `${clip.title} de ${clip.artist} (clip) | ${SITE_NAME}`,
+        title: pageTitle(clip.title, clip.artist),
         description,
         image,
         video: clip.url_video,

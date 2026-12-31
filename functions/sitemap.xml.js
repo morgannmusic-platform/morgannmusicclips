@@ -78,8 +78,8 @@ export async function onRequest(context) {
                 videos.set(clipPath, `
     <video:video>
       <video:thumbnail_loc>${escapeXml(thumbnail)}</video:thumbnail_loc>
-      <video:title>${escapeXml(`${titre} de ${artiste} (clip)`)}</video:title>
-      <video:description>${escapeXml(`Regardez le clip ${titre} de ${artiste} sur Morgann Music Clips.`)}</video:description>
+      <video:title>${escapeXml(`${titre} de ${artiste} sur Morgann Music Clips`)}</video:title>
+      <video:description>${escapeXml(`Découvrez ${titre} de ${artiste} sur Morgann Music Clips | Distribué par Morgann Music CP | Tous les droits sont réservés à ${artiste}`)}</video:description>
       <video:content_loc>${escapeXml(clip.url_video)}</video:content_loc>
     </video:video>`);
             }
