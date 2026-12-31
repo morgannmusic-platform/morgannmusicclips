@@ -52,7 +52,7 @@
                 <nav class="mm-navbar" aria-label="Navigation principale">
                     <a class="mm-brand" href="/">
                         <span class="mm-brand-mark">
-                            <img src="https://mm-cp.uk/assets/img/icons/clair.png" alt="Morgann Music Clips">
+                            <img src="/assets/img/logo.svg" alt="Morgann Music Clips">
                         </span>
                         <span>Clips</span>
                     </a>

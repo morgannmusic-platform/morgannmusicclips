@@ -8,11 +8,14 @@
     <meta name="description" id="metaDesc"
         content="Regardez les clips officiels des artistes distribués par Morgann Music CP.">
     <link rel="canonical" id="canonicalLink" href="https://clips.morgannmusic.uk/">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 
     <meta property="og:title" id="metaOgTitle" content="Piste — Morgann Music Clips">
     <meta property="og:description" id="metaOgDesc"
         content="Regardez les clips officiels des artistes distribués par Morgann Music CP.">
-    <meta property="og:image" id="metaOgImage" content="https://mm-cp.uk/assets/img/icons/clair.png">
+    <meta property="og:image" id="metaOgImage" content="https://clips.morgannmusic.uk/assets/img/logo-txt.png">
     <meta property="og:type" content="video.other">
     <meta property="og:site_name" content="Morgann Music Clips">
 
@@ -20,7 +23,7 @@
     <meta name="twitter:title" id="metaTwitterTitle" content="Piste — Morgann Music Clips">
     <meta name="twitter:description" id="metaTwitterDesc"
         content="Regardez les clips officiels des artistes distribués par Morgann Music CP.">
-    <meta name="twitter:image" id="metaTwitterImage" content="https://mm-cp.uk/assets/img/icons/clair.png">
+    <meta name="twitter:image" id="metaTwitterImage" content="https://clips.morgannmusic.uk/assets/img/logo-txt.png">
 
     <script type="application/ld+json" id="schemaOrgData"></script>
 
@@ -532,6 +535,51 @@
             color: var(--text-primary);
         }
 
+        .clip-details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px 24px;
+        }
+
+        .clip-detail {
+            min-width: 0;
+        }
+
+        .clip-detail-wide {
+            grid-column: 1 / -1;
+        }
+
+        .clip-detail dt {
+            margin-bottom: 4px;
+            color: var(--text-muted);
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .clip-detail dd {
+            margin: 0;
+            color: var(--text-primary);
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .clip-detail dd a {
+            color: inherit;
+        }
+
+        @media (max-width: 640px) {
+            .clip-details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .clip-detail-wide {
+                grid-column: auto;
+            }
+        }
+
         .state-box {
             padding: 90px 20px;
             text-align: center;
@@ -583,6 +631,13 @@
             const m = Math.floor(sec / 60);
             const s = Math.floor(sec % 60);
             return `${m}:${String(s).padStart(2, "0")}`;
+        }
+
+        function formatClipDate(value) {
+            if (!value) return "Non renseignée";
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return String(value);
+            return new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(date);
         }
 
         function redrawPlayerGlass(root) {
@@ -839,7 +894,7 @@
                     description: desc,
                     contentUrl: clip.url_video,
                     thumbnailUrl: clip.cover,
-                    uploadDate: clip.date
+                    ...(clip.date ? { uploadDate: clip.date } : {})
                 });
 
                 page.innerHTML = `
@@ -855,7 +910,20 @@
                             <a class="mm-link-btn" target="_blank" rel="noopener" href="https://link.morgannmusic.uk/sortie?id=${encodeURIComponent(clip.releaseId)}">Morgann Music Link</a>
                             <a class="mm-play-btn" target="_blank" rel="noopener" href="https://play.morgannmusic.uk/sortie?id=${encodeURIComponent(clip.releaseId)}">Écouter sur Morgann Music Play</a>
                         </div>
-                        ${clip.credits ? `<div class="lyrics-card"><div class="lyrics-card-header"><h2>Crédits</h2></div><div class="credits">${esc(clip.credits)}</div></div>` : ""}
+                        <section class="lyrics-card" aria-labelledby="clip-infos-title">
+                            <div class="lyrics-card-header"><h2 id="clip-infos-title">Informations du clip</h2></div>
+                            <dl class="clip-details-grid">
+                                <div class="clip-detail"><dt>Titre</dt><dd>${esc(clip.titre)}</dd></div>
+                                <div class="clip-detail"><dt>Artiste</dt><dd><a href="/${esc(clip.artistSlug)}/">${esc(clip.artiste)}</a></dd></div>
+                                <div class="clip-detail"><dt>Sortie</dt><dd><a href="${esc(clip.sortieUrl)}">${esc(clip.sortie)}</a> (#${esc(clip.releaseId)})</dd></div>
+                                <div class="clip-detail"><dt>Piste</dt><dd>${esc(clip.track_number)} — ${esc(clip.titre)}</dd></div>
+                                <div class="clip-detail"><dt>Catégorie</dt><dd>${esc(clip.category || "Non renseignée")}</dd></div>
+                                <div class="clip-detail"><dt>Statut</dt><dd>${esc(clip.statut || "en attente")}</dd></div>
+                                <div class="clip-detail"><dt>Ajouté le</dt><dd>${esc(formatClipDate(clip.date))}</dd></div>
+                                <div class="clip-detail"><dt>Identifiant</dt><dd>#${esc(clip.id)}</dd></div>
+                                <div class="clip-detail clip-detail-wide"><dt>Crédits</dt><dd>${esc(clip.credits || "Non renseignés")}</dd></div>
+                            </dl>
+                        </section>
                         ${autres.length ? `<section class="section-block"><div class="section-header"><h2>Autres clips de ${esc(clip.artiste)}</h2></div><div class="grid-tracks">${autres.map(carteClip).join("")}</div></section>` : ""}
                     </main>`;
 

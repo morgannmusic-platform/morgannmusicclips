@@ -3,8 +3,8 @@
    ========================================================================== */
 
 const API_BASE = "https://api.worker.mm-cp.uk";
-const FALLBACK_CLIP_IMG = "https://mm-cp.uk/assets/img/icons/clair.png";
-const FALLBACK_ARTIST_IMG = "https://mm-cp.uk/assets/img/icons/clair.png";
+const FALLBACK_CLIP_IMG = "https://clips.morgannmusic.uk/assets/img/icon.png";
+const FALLBACK_ARTIST_IMG = "https://clips.morgannmusic.uk/assets/img/icon.png";
 
 function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -83,7 +83,7 @@ async function chargerClips(force = false) {
             const trackSlug = slugify(titre);
 
             const cover = resolveClipMediaUrl(
-                release?.coverUrl || release?.cover_url || c.thumbnail,
+                c.thumbnail || c.thumbnail_url || c.thumbnailUrl || release?.coverUrl || release?.cover_url,
                 FALLBACK_CLIP_IMG
             );
 
@@ -104,7 +104,7 @@ async function chargerClips(force = false) {
                 category: c.category || "",
                 credits: c.credits || "",
                 statut: c.statut || "en attente",
-                date: c.created_at || c.date || new Date().toISOString()
+                date: c.created_at || c.date || ""
             };
         });
     })();

@@ -8,11 +8,14 @@
     <meta name="description" id="metaDesc"
         content="Regardez les clips officiels des artistes distribués par Morgann Music CP.">
     <link rel="canonical" id="canonicalLink" href="https://clips.morgannmusic.uk/">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 
     <meta property="og:title" id="metaOgTitle" content="Sortie — Morgann Music Clips">
     <meta property="og:description" id="metaOgDesc"
         content="Regardez les clips officiels des artistes distribués par Morgann Music CP.">
-    <meta property="og:image" id="metaOgImage" content="https://mm-cp.uk/assets/img/icons/clair.png">
+    <meta property="og:image" id="metaOgImage" content="https://clips.morgannmusic.uk/assets/img/logo-txt.png">
     <meta property="og:type" content="video.other">
     <meta property="og:site_name" content="Morgann Music Clips">
 
@@ -20,7 +23,7 @@
     <meta name="twitter:title" id="metaTwitterTitle" content="Sortie — Morgann Music Clips">
     <meta name="twitter:description" id="metaTwitterDesc"
         content="Regardez les clips officiels des artistes distribués par Morgann Music CP.">
-    <meta name="twitter:image" id="metaTwitterImage" content="https://mm-cp.uk/assets/img/icons/clair.png">
+    <meta name="twitter:image" id="metaTwitterImage" content="https://clips.morgannmusic.uk/assets/img/logo-txt.png">
 
     <script type="application/ld+json" id="schemaOrgData"></script>
 
