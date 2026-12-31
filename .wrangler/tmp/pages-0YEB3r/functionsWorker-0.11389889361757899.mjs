@@ -148,12 +148,18 @@ async function fetchJson2(path) {
   return response.json();
 }
 __name(fetchJson2, "fetchJson");
-function isoDate(value) {
-  if (!value) return void 0;
-  const text = String(value).replace(" ", "T");
-  return /(Z|[+-]\d\d:?\d\d)$/.test(text) ? text : `${text}Z`;
+function uploadDate(clip) {
+  const stamp = /_(\d{13})_[a-z0-9]+\.[a-z0-9]+$/i.exec(clip.url_video || "")?.[1];
+  for (const value of [clip.created_at, stamp && Number(stamp), clip.updated_at]) {
+    if (!value) continue;
+    let text = typeof value === "string" ? value.replace(" ", "T") : value;
+    if (typeof text === "string" && !/(Z|[+-]\d\d:?\d\d)$/.test(text)) text += "Z";
+    const date = new Date(text);
+    if (!isNaN(date)) return date.toISOString();
+  }
+  return void 0;
 }
-__name(isoDate, "isoDate");
+__name(uploadDate, "uploadDate");
 async function loadCatalog() {
   const [clipsData, releasesData] = await Promise.all([
     fetchJson2("/api/clips"),
@@ -244,7 +250,7 @@ ${clip.credits ? `<p>Cr\xE9dits : ${escapeHtml(clip.credits)}</p>` : ""}`,
       description,
       thumbnailUrl: image,
       contentUrl: clip.url_video || void 0,
-      uploadDate: isoDate(clip.created_at)
+      uploadDate: uploadDate(clip)
     }
   };
 }
@@ -869,7 +875,7 @@ var jsonError = /* @__PURE__ */ __name(async (request, env, _ctx, middlewareCtx)
 }, "jsonError");
 var middleware_miniflare3_json_error_default = jsonError;
 
-// ../.wrangler/tmp/bundle-Z0zQpL/middleware-insertion-facade.js
+// ../.wrangler/tmp/bundle-voyZZk/middleware-insertion-facade.js
 var __INTERNAL_WRANGLER_MIDDLEWARE__ = [
   middleware_ensure_req_body_drained_default,
   middleware_miniflare3_json_error_default
@@ -901,7 +907,7 @@ function __facade_invoke__(request, env, ctx, dispatch, finalMiddleware) {
 }
 __name(__facade_invoke__, "__facade_invoke__");
 
-// ../.wrangler/tmp/bundle-Z0zQpL/middleware-loader.entry.ts
+// ../.wrangler/tmp/bundle-voyZZk/middleware-loader.entry.ts
 var __Facade_ScheduledController__ = class ___Facade_ScheduledController__ {
   constructor(scheduledTime, cron, noRetry) {
     this.scheduledTime = scheduledTime;

@@ -59,11 +59,18 @@ async function fetchJson(path) {
     return response.json();
 }
 
-/* Dates D1 en UTC, sans fuseau : Google en attend un */
-function isoDate(value) {
-    if (!value) return undefined;
-    const text = String(value).replace(" ", "T");
-    return /(Z|[+-]\d\d:?\d\d)$/.test(text) ? text : `${text}Z`;
+/* Date d'envoi au format attendu par Google. Si la base n'en a pas, on reprend
+   l'horodatage du nom de fichier (clips/<uid>_<Date.now()>_xxxxx.mp4) */
+function uploadDate(clip) {
+    const stamp = /_(\d{13})_[a-z0-9]+\.[a-z0-9]+$/i.exec(clip.url_video || "")?.[1];
+    for (const value of [clip.created_at, stamp && Number(stamp), clip.updated_at]) {
+        if (!value) continue;
+        let text = typeof value === "string" ? value.replace(" ", "T") : value;
+        if (typeof text === "string" && !/(Z|[+-]\d\d:?\d\d)$/.test(text)) text += "Z";
+        const date = new Date(text);
+        if (!isNaN(date)) return date.toISOString();
+    }
+    return undefined;
 }
 
 /* Clips en ligne, reliés à leur sortie */
@@ -167,7 +174,7 @@ ${clip.credits ? `<p>Crédits : ${escapeHtml(clip.credits)}</p>` : ""}`,
             description,
             thumbnailUrl: image,
             contentUrl: clip.url_video || undefined,
-            uploadDate: isoDate(clip.created_at)
+            uploadDate: uploadDate(clip)
         }
     };
 }

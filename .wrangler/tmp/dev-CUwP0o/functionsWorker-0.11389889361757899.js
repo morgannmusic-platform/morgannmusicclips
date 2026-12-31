@@ -157,13 +157,19 @@ async function fetchJson2(path) {
 }
 __name(fetchJson2, "fetchJson2");
 __name2(fetchJson2, "fetchJson");
-function isoDate(value) {
-  if (!value) return void 0;
-  const text = String(value).replace(" ", "T");
-  return /(Z|[+-]\d\d:?\d\d)$/.test(text) ? text : `${text}Z`;
+function uploadDate(clip) {
+  const stamp = /_(\d{13})_[a-z0-9]+\.[a-z0-9]+$/i.exec(clip.url_video || "")?.[1];
+  for (const value of [clip.created_at, stamp && Number(stamp), clip.updated_at]) {
+    if (!value) continue;
+    let text = typeof value === "string" ? value.replace(" ", "T") : value;
+    if (typeof text === "string" && !/(Z|[+-]\d\d:?\d\d)$/.test(text)) text += "Z";
+    const date = new Date(text);
+    if (!isNaN(date)) return date.toISOString();
+  }
+  return void 0;
 }
-__name(isoDate, "isoDate");
-__name2(isoDate, "isoDate");
+__name(uploadDate, "uploadDate");
+__name2(uploadDate, "uploadDate");
 async function loadCatalog() {
   const [clipsData, releasesData] = await Promise.all([
     fetchJson2("/api/clips"),
@@ -255,7 +261,7 @@ ${clip.credits ? `<p>Cr\xE9dits : ${escapeHtml(clip.credits)}</p>` : ""}`,
       description,
       thumbnailUrl: image,
       contentUrl: clip.url_video || void 0,
-      uploadDate: isoDate(clip.created_at)
+      uploadDate: uploadDate(clip)
     }
   };
 }
