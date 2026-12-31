@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Morgann Music Clips</title>
+    <link rel="apple-touch-icon" href="/assets/img/apple.png">
+
+    <meta name="description"
+        content="Regardez les clips officiels des artistes distribués par Morgann Music CP.">
+    <link rel="canonical" href="https://clips.morgannmusic.uk/">
+    <meta property="og:title" content="Morgann Music Clips — Clips officiels">
+    <meta property="og:description"
+        content="Regardez les clips officiels des artistes distribués par Morgann Music CP.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://clips.morgannmusic.uk/">
+    <meta property="og:site_name" content="Morgann Music Clips">
+    <meta property="og:image" content="https://mm-cp.uk/assets/img/icons/clair.png">
+    <meta property="og:image:alt" content="Morgann Music Clips — clips officiels des artistes Morgann Music CP">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Morgann Music Clips — Clips officiels">
+    <meta name="twitter:description"
+        content="Regardez les clips officiels des artistes distribués par Morgann Music CP.">
+    <meta name="twitter:image" content="https://mm-cp.uk/assets/img/icons/clair.png">
+    <meta name="twitter:image:alt" content="Morgann Music Clips — clips officiels des artistes Morgann Music CP">
+    <script type="application/ld+json" id="schemaOrgData">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Morgann Music Clips",
+        "url": "https://clips.morgannmusic.uk/",
+        "inLanguage": "fr",
+        "description": "Les clips officiels des artistes distribués par Morgann Music CP."
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/assets/navbar/navbar.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+
+<body>
+    <div id="navbar-root"></div>
+
+    <main class="container">
+        <section class="hero">
+            <div class="badge">Morgann Music Clips</div>
+            <h1>Les clips de vos artistes préférés.</h1>
+            <p>Regardez les clips officiels et leurs crédits, par les artistes distribués par Morgann Music CP.</p>
+
+            <div class="search-wrapper">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="search" id="search-input" placeholder="Rechercher un titre, un artiste ou un crédit..."
+                    autocomplete="off">
+            </div>
+        </section>
+
+        <section class="section-block">
+            <div class="section-header">
+                <h2>Derniers clips</h2>
+            </div>
+            <div class="grid-tracks" id="tracks-grid"></div>
+            <div class="empty-state" id="empty-state" hidden>
+                Aucun titre ou artiste ne correspond à votre recherche.
+            </div>
+        </section>
+
+        <section class="section-block">
+            <div class="section-header">
+                <h2>Artistes au catalogue</h2>
+            </div>
+            <div class="grid-artists" id="artists-grid"></div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 Morgann Music Platforms — Morgann Music Clips</p>
+    </footer>
+
+    <script src="/assets/navbar/navbar.js"></script>
+    <script src="/assets/js/script.js"></script>
+</body>
+
+</html>
