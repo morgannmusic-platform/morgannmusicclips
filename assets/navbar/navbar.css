@@ -1,6 +1,7 @@
 .mm-navbar-wrap {
-    position: sticky;
+    position: fixed;
     top: 14px;
+    left: 0;
     z-index: 40;
     width: 100%;
     padding: 0 16px;
@@ -35,34 +36,18 @@
 .mm-brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
     text-decoration: none;
-    color: var(--text-primary);
-    font-weight: 800;
-    font-size: 0.96rem;
-    letter-spacing: -0.02em;
     padding: 4px 8px 4px 2px;
     border-radius: 999px;
     white-space: nowrap;
 }
 
-.mm-brand-mark {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(135deg, var(--mm-nav-accent-1), var(--mm-nav-accent-2));
-    box-shadow: 0 4px 14px rgba(31, 35, 48, 0.14);
-    flex-shrink: 0;
-}
-
-.mm-brand-mark img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+.mm-brand-logo {
     display: block;
+    width: auto;
+    height: 34px;
+    max-width: 180px;
+    object-fit: contain;
 }
 
 .mm-nav-links {

@@ -86,6 +86,7 @@ async function chargerClips(force = false) {
                 c.thumbnail || c.thumbnail_url || c.thumbnailUrl || release?.coverUrl || release?.cover_url,
                 FALLBACK_CLIP_IMG
             );
+            const releaseCover = resolveClipMediaUrl(release?.coverUrl || release?.cover_url || "", "");
 
             return {
                 id: c.id,
@@ -100,6 +101,7 @@ async function chargerClips(force = false) {
                 sortieUrl: `/${artistSlug}/${releaseSlug}/`,
                 url: `/${artistSlug}/${releaseSlug}/${trackSlug}/`,
                 cover,
+                releaseCover,
                 url_video: resolveClipMediaUrl(c.url_video, ""),
                 category: c.category || "",
                 credits: c.credits || "",
@@ -126,6 +128,156 @@ function carteClip(clip) {
         </a>
     `;
 }
+
+(() => {
+    let imageVersion = 0;
+
+    const clamp = value => Math.max(0, Math.min(255, Math.round(value)));
+    const rgbToHex = rgb => `#${rgb.map(value => clamp(value).toString(16).padStart(2, "0")).join("")}`;
+    const rgba = (rgb, alpha) => `rgba(${rgb.map(clamp).join(",")},${alpha})`;
+    const vivid = rgb => {
+        const average = (rgb[0] + rgb[1] + rgb[2]) / 3;
+        const boosted = rgb.map(value => clamp(average + (value - average) * 1.35 + 8));
+        const luminance = (boosted[0] + boosted[1] + boosted[2]) / 3;
+        return luminance < 145 ? boosted.map(value => clamp(value + (145 - luminance) * 0.75)) : boosted;
+    };
+
+    function extractColors(source, width = 24, height = 24, targetCanvas = null) {
+        const canvas = targetCanvas || document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return null;
+        ctx.drawImage(source, 0, 0, width, height);
+        const { data } = ctx.getImageData(0, 0, width, height);
+        const sums = { all: [0, 0, 0, 0], left: [0, 0, 0, 0], right: [0, 0, 0, 0] };
+
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const index = (y * width + x) * 4;
+                if (data[index + 3] < 128) continue;
+                const rgb = [data[index], data[index + 1], data[index + 2]];
+                for (const key of ["all", x < width / 2 ? "left" : "right"]) {
+                    const sum = sums[key];
+                    sum[0] += rgb[0];
+                    sum[1] += rgb[1];
+                    sum[2] += rgb[2];
+                    sum[3]++;
+                }
+            }
+        }
+
+        const average = key => {
+            const sum = sums[key];
+            return sum[3] ? sum.slice(0, 3).map(value => value / sum[3]) : null;
+        };
+        const base = average("all");
+        if (!base) return null;
+        return {
+            base,
+            accent: vivid(average("left") || base),
+            secondary: vivid(average("right") || base)
+        };
+    }
+
+    function applyAmbient(colors, { imageUrl = "", immediate = false } = {}) {
+        const { base, accent, secondary } = colors;
+        const root = document.documentElement;
+        root.style.setProperty("--ambient-base", rgbToHex(base));
+        root.style.setProperty("--ambient-glow-1", rgba(accent, 0.28));
+        root.style.setProperty("--ambient-glow-2", rgba(secondary, 0.22));
+        root.style.setProperty("--ambient-wash-1", rgba(base, 0.14));
+        root.style.setProperty("--ambient-wash-2", rgba(secondary, 0.10));
+        root.style.setProperty("--accent-lime", rgbToHex(accent));
+        root.style.setProperty("--accent-pink", rgbToHex(secondary));
+
+        const nav = document.querySelector(".mm-navbar");
+        nav?.style.setProperty("--mm-nav-accent-1", rgbToHex(accent));
+        nav?.style.setProperty("--mm-nav-accent-2", rgbToHex(secondary));
+
+        const backdrop = document.getElementById("flippedBackdrop");
+        const layer = document.getElementById("flippedBackdropLayer");
+        if (backdrop && layer) {
+            backdrop.hidden = false;
+            layer.style.backgroundColor = rgbToHex(base);
+            layer.style.backgroundImage = imageUrl ? `url("${String(imageUrl).replace(/"/g, "%22")}")` : "none";
+            layer.style.opacity = immediate ? "0.62" : "0.52";
+            layer.style.transition = immediate ? "none" : "";
+        }
+    }
+
+    window.MMColorAmbience = {
+        fromImage(imageUrl) {
+            if (!imageUrl) return;
+            const version = ++imageVersion;
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => {
+                if (version !== imageVersion) return;
+                try {
+                    const colors = extractColors(img);
+                    if (colors) applyAmbient(colors, { imageUrl });
+                } catch { }
+            };
+            img.src = imageUrl;
+        },
+
+        fromVideo(video) {
+            const canvas = document.createElement("canvas");
+            if (!canvas.getContext("2d", { willReadFrequently: true })) return;
+            let frame = null;
+            let lastSample = 0;
+            let stopped = false;
+
+            const sampleNow = () => {
+                if (stopped || video.readyState < 2) return;
+                try {
+                    const colors = extractColors(video, 16, 16, canvas);
+                    if (colors) {
+                        imageVersion++;
+                        applyAmbient(colors, { immediate: true });
+                    }
+                } catch {
+                    stopped = true;
+                    if (frame !== null) cancelAnimationFrame(frame);
+                }
+            };
+            const sample = time => {
+                frame = null;
+                if (stopped || video.paused || video.ended || video.readyState < 2) return;
+                if (time - lastSample >= 80) {
+                    lastSample = time;
+                    sampleNow();
+                }
+                if (!stopped) frame = requestAnimationFrame(sample);
+            };
+            const start = () => {
+                if (!stopped && frame === null) frame = requestAnimationFrame(sample);
+            };
+            const onSample = () => sampleNow();
+
+            video.addEventListener("play", start);
+            video.addEventListener("playing", start);
+            video.addEventListener("loadeddata", onSample);
+            video.addEventListener("seeked", onSample);
+            video.addEventListener("pause", onSample);
+            video.addEventListener("ended", onSample);
+            sampleNow();
+            if (!video.paused) start();
+
+            return () => {
+                stopped = true;
+                if (frame !== null) cancelAnimationFrame(frame);
+                video.removeEventListener("play", start);
+                video.removeEventListener("playing", start);
+                video.removeEventListener("loadeddata", onSample);
+                video.removeEventListener("seeked", onSample);
+                video.removeEventListener("pause", onSample);
+                video.removeEventListener("ended", onSample);
+            };
+        }
+    };
+})();
 
 (() => {
     "use strict";

@@ -633,13 +633,6 @@
             return `${m}:${String(s).padStart(2, "0")}`;
         }
 
-        function formatClipDate(value) {
-            if (!value) return "Non renseignée";
-            const date = new Date(value);
-            if (Number.isNaN(date.getTime())) return String(value);
-            return new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(date);
-        }
-
         function redrawPlayerGlass(root) {
             const run = () => {
                 for (const sel of [".mm-player-controls", ".mm-play-fab"]) {
@@ -665,7 +658,7 @@
 
             container.innerHTML = `
                 <div class="mm-player is-controls-visible" tabindex="0" role="region" aria-label="Lecteur vidéo : ${esc(title)}">
-                    <video src="${esc(src)}" preload="metadata" playsinline></video>
+                    <video crossorigin="anonymous" src="${esc(src)}" preload="metadata" playsinline></video>
                     <img class="mm-player-poster" src="${esc(poster)}" alt="${esc(title)}">
                     <div class="mm-player-center">
                         <button type="button" class="mm-play-fab" aria-label="Lire">${MM_PLAY_PAUSE_MARKUP}</button>
@@ -846,6 +839,11 @@
             video.addEventListener("loadedmetadata", updateProgress);
             document.addEventListener("fullscreenchange", () => redrawPlayerGlass(root));
 
+            const stopColorAmbience = window.MMColorAmbience?.fromVideo(video);
+            if (typeof stopColorAmbience === "function") {
+                window.addEventListener("pagehide", stopColorAmbience, { once: true });
+            }
+
             redrawPlayerGlass(root);
         }
 
@@ -871,7 +869,7 @@
             }
             document.getElementById("flippedBackdropLayer").style.backgroundImage = `url("${image.replace(/"/g, "%22")}")`;
             document.getElementById("flippedBackdrop").hidden = false;
-            window.MMNavbarColors?.setFromImage(image);
+            window.MMColorAmbience?.fromImage(image);
         }
 
         (async () => {
@@ -915,13 +913,10 @@
                             <dl class="clip-details-grid">
                                 <div class="clip-detail"><dt>Titre</dt><dd>${esc(clip.titre)}</dd></div>
                                 <div class="clip-detail"><dt>Artiste</dt><dd><a href="/${esc(clip.artistSlug)}/">${esc(clip.artiste)}</a></dd></div>
-                                <div class="clip-detail"><dt>Sortie</dt><dd><a href="${esc(clip.sortieUrl)}">${esc(clip.sortie)}</a> (#${esc(clip.releaseId)})</dd></div>
+                                <div class="clip-detail"><dt>Sortie</dt><dd><a href="${esc(clip.sortieUrl)}">${esc(clip.sortie)}</a></dd></div>
                                 <div class="clip-detail"><dt>Piste</dt><dd>${esc(clip.track_number)} — ${esc(clip.titre)}</dd></div>
                                 <div class="clip-detail"><dt>Catégorie</dt><dd>${esc(clip.category || "Non renseignée")}</dd></div>
-                                <div class="clip-detail"><dt>Statut</dt><dd>${esc(clip.statut || "en attente")}</dd></div>
-                                <div class="clip-detail"><dt>Ajouté le</dt><dd>${esc(formatClipDate(clip.date))}</dd></div>
-                                <div class="clip-detail"><dt>Identifiant</dt><dd>#${esc(clip.id)}</dd></div>
-                                <div class="clip-detail clip-detail-wide"><dt>Crédits</dt><dd>${esc(clip.credits || "Non renseignés")}</dd></div>
+                                <div class="clip-detail clip-detail-wide"><dt>Déscription</dt><dd>${esc(clip.credits || "Non renseignés")}</dd></div>
                             </dl>
                         </section>
                         ${autres.length ? `<section class="section-block"><div class="section-header"><h2>Autres clips de ${esc(clip.artiste)}</h2></div><div class="grid-tracks">${autres.map(carteClip).join("")}</div></section>` : ""}

@@ -57,6 +57,7 @@ export async function onRequest(context) {
         const clipPaths = new Set();
 
         for (const clip of rawClips) {
+            if (clip.statut !== "en ligne") continue;
             const release = releasesById.get(Number(clip.release_id));
             const sortie = release?.title || `Sortie #${clip.release_id}`;
             const artiste = release?.artist_name || release?.artistName || "Morgann Music CP";

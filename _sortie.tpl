@@ -455,7 +455,7 @@
                 document.getElementById(id).content = v;
             document.getElementById("flippedBackdropLayer").style.backgroundImage = `url("${image.replace(/"/g, "%22")}")`;
             document.getElementById("flippedBackdrop").hidden = false;
-            window.MMNavbarColors?.setFromImage(image);
+            window.MMColorAmbience?.fromImage(image);
         }
 
         (async () => {
@@ -468,10 +468,11 @@
                     .sort((x, y) => x.track_number - y.track_number);
                 if (!liste.length) return etat("Aucun clip en ligne pour cette sortie.");
                 const s = liste[0];
-                habiller(`${s.sortie} — ${s.artiste}`, s.cover, `Les clips de « ${s.sortie} » par ${s.artiste}.`);
+                const pochette = s.releaseCover || s.cover;
+                habiller(`${s.sortie} — ${s.artiste}`, pochette, `Les clips de « ${s.sortie} » par ${s.artiste}.`);
                 page.innerHTML = `
                     <section class="release-hero-section">
-                        <div class="cover-wrapper"><img src="${esc(s.cover)}" alt="Pochette de ${esc(s.sortie)}" class="cover-img"></div>
+                        <div class="cover-wrapper"><img src="${esc(pochette)}" alt="Pochette de ${esc(s.sortie)}" class="cover-img"></div>
                         <h1 class="release-title">${esc(s.sortie)}</h1>
                         <div class="release-artist-meta"><a href="/${s.artistSlug}/" class="release-artist-link">${esc(s.artiste)}</a></div>
                         <a href="https://link.morgannmusic.uk/sortie?id=${s.releaseId}" target="_blank" rel="noopener" class="mm-link-btn">Morgann Music Link</a>

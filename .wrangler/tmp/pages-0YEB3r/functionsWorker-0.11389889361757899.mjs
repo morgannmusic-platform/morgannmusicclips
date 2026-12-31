@@ -47,6 +47,7 @@ async function onRequest(context) {
     const releasePaths = /* @__PURE__ */ new Set();
     const clipPaths = /* @__PURE__ */ new Set();
     for (const clip of rawClips) {
+      if (clip.statut !== "en ligne") continue;
       const release = releasesById.get(Number(clip.release_id));
       const sortie = release?.title || `Sortie #${clip.release_id}`;
       const artiste = release?.artist_name || release?.artistName || "Morgann Music CP";
@@ -105,18 +106,201 @@ var TEMPLATES = {
   2: "/_sortie.tpl",
   3: "/_clip.tpl"
 };
+var API_BASE2 = "https://api.worker.mm-cp.uk";
+var SITE_NAME = "Morgann Music Clips";
+var DEFAULT_IMAGE = "https://mm-cp.uk/assets/img/icons/sombre.png";
+var BOT_RE = /bot|crawler|spider|facebookexternalhit|meta-external|whatsapp|pinterest|telegram|opengraph|embedly|vkshare|lighthouse|google|inspector|preview|scraper|curl|wget|chatgpt|oai-search|claude-user|anthropic|perplexity|gemini|mistralai|duckassist|cohere|bytespider/i;
+function wantsSsr(request, url) {
+  if (url.searchParams.has("ssr") || url.searchParams.has("debug_og")) return true;
+  const ua = request.headers.get("User-Agent") || "";
+  return !ua.startsWith("Mozilla/") || BOT_RE.test(ua);
+}
+__name(wantsSsr, "wantsSsr");
+function slugify2(text) {
+  return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "inconnu";
+}
+__name(slugify2, "slugify");
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+__name(escapeHtml, "escapeHtml");
+async function fetchJson2(path) {
+  const response = await fetch(`${API_BASE2}${path}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+__name(fetchJson2, "fetchJson");
+async function loadCatalog() {
+  const [clipsData, releasesData] = await Promise.all([
+    fetchJson2("/api/clips"),
+    fetchJson2("/api/releases")
+  ]);
+  const releases = new Map((releasesData.releases || []).map((r) => [Number(r.id), r]));
+  return (clipsData.clips || []).flatMap((clip) => {
+    const release = releases.get(Number(clip.release_id));
+    if (clip.statut !== "en ligne" || !release) return [];
+    const artist = release.artist_name || release.artistName || "Morgann Music CP";
+    const releaseTitle = release.title || `Sortie #${clip.release_id}`;
+    const track = release.tracks?.[Number(clip.track_number) - 1];
+    const title = track?.title || track?.name || releaseTitle;
+    const artistPath = `/${slugify2(artist)}/`;
+    const releasePath = `${artistPath}${slugify2(releaseTitle)}/`;
+    return [{
+      ...clip,
+      artist,
+      releaseTitle,
+      title,
+      cover: release.coverUrl || release.cover_url || "",
+      artistPath,
+      releasePath,
+      trackSlug: slugify2(title),
+      path: `${releasePath}${slugify2(title)}/?clip=${encodeURIComponent(clip.id)}`
+    }];
+  });
+}
+__name(loadCatalog, "loadCatalog");
+function describePage(parts, clips, url) {
+  const [artistSlug, releaseSlug, trackSlug] = parts.map((p) => p.toLowerCase());
+  const link = /* @__PURE__ */ __name((href, label) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`, "link");
+  const list = /* @__PURE__ */ __name((items) => `<ul>${[...new Map(items)].map(([h, l]) => link(h, l)).join("")}</ul>`, "list");
+  if (!parts.length) {
+    return {
+      type: "website",
+      title: SITE_NAME,
+      description: "Les clips musicaux des artistes distribu\xE9s par Morgann Music CP.",
+      image: DEFAULT_IMAGE,
+      path: "/",
+      body: list(clips.map((c) => [c.path, `${c.title} - ${c.artist}`])),
+      schema: { "@type": "WebSite", name: SITE_NAME }
+    };
+  }
+  let found = clips.filter((c) => c.artistPath === `/${artistSlug}/`);
+  if (releaseSlug) found = found.filter((c) => c.releasePath === `/${artistSlug}/${releaseSlug}/`);
+  if (trackSlug) found = found.filter((c) => c.trackSlug === trackSlug);
+  if (!found.length) return null;
+  const clip = found.find((c) => String(c.id) === url.searchParams.get("clip")) || found[0];
+  const image = clip.thumbnail || clip.cover || DEFAULT_IMAGE;
+  if (parts.length === 1) {
+    return {
+      type: "profile",
+      title: `Clips de ${clip.artist} sur ${SITE_NAME}`,
+      description: `Regardez les clips de ${clip.artist} sur ${SITE_NAME}.`,
+      image,
+      path: clip.artistPath,
+      body: list(found.map((c) => [c.path, c.title])),
+      schema: { "@type": "MusicGroup", name: clip.artist }
+    };
+  }
+  if (parts.length === 2) {
+    return {
+      type: "website",
+      title: `${clip.releaseTitle} de ${clip.artist} : les clips sur ${SITE_NAME}`,
+      description: `Regardez les clips de ${clip.releaseTitle}, la sortie de ${clip.artist}.`,
+      image: clip.cover || image,
+      path: clip.releasePath,
+      body: list(found.map((c) => [c.path, c.title])),
+      schema: { "@type": "CollectionPage", name: clip.releaseTitle }
+    };
+  }
+  const description = `Regardez le clip ${clip.title} de ${clip.artist} sur ${SITE_NAME}.`;
+  return {
+    type: "video.other",
+    title: `${clip.title} de ${clip.artist} (clip) | ${SITE_NAME}`,
+    description,
+    image,
+    video: clip.url_video,
+    path: clip.path,
+    body: `<p>Artiste : <a href="${escapeHtml(clip.artistPath)}">${escapeHtml(clip.artist)}</a></p>
+<p>Sortie : <a href="${escapeHtml(clip.releasePath)}">${escapeHtml(clip.releaseTitle)}</a></p>
+${clip.category ? `<p>Cat\xE9gorie : ${escapeHtml(clip.category)}</p>` : ""}
+${clip.credits ? `<p>Cr\xE9dits : ${escapeHtml(clip.credits)}</p>` : ""}`,
+    schema: {
+      "@type": "VideoObject",
+      name: clip.title,
+      description,
+      thumbnailUrl: image,
+      contentUrl: clip.url_video || void 0,
+      uploadDate: clip.created_at ? String(clip.created_at).replace(" ", "T") : void 0
+    }
+  };
+}
+__name(describePage, "describePage");
+function renderPage(page, origin, method) {
+  const pageUrl = new URL(page.path, origin).toString();
+  const title = escapeHtml(page.title);
+  const description = escapeHtml(page.description);
+  const image = escapeHtml(page.image);
+  const jsonLd = JSON.stringify({ "@context": "https://schema.org", ...page.schema, url: pageUrl }).replace(/</g, "\\u003c");
+  const video = page.video ? `
+<meta property="og:video" content="${escapeHtml(page.video)}">
+<meta property="og:video:secure_url" content="${escapeHtml(page.video)}">` : "";
+  const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="${escapeHtml(pageUrl)}">
+<meta property="og:type" content="${page.type}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:alt" content="${title}">
+<meta property="og:url" content="${escapeHtml(pageUrl)}">
+<meta property="og:site_name" content="${SITE_NAME}">
+<meta property="og:locale" content="fr_FR">${video}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="${image}">
+<script type="application/ld+json">${jsonLd}<\/script>
+</head>
+<body>
+<main>
+<h1>${title}</h1>
+<p>${description}</p>
+<img src="${image}" alt="${title}" style="max-width:480px">
+${page.body}
+</main>
+</body>
+</html>`;
+  return new Response(method === "HEAD" ? null : html, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Vary": "User-Agent"
+    }
+  });
+}
+__name(renderPage, "renderPage");
 async function onRequest2(context) {
   if (context.request.method !== "GET" && context.request.method !== "HEAD") {
     return context.next();
   }
   const url = new URL(context.request.url);
   const pathname = url.pathname;
-  if (pathname === "/" || /\.[a-z0-9]+$/i.test(pathname)) {
+  if (/\.[a-z0-9]+$/i.test(pathname)) {
     return context.next();
   }
   const parts = pathname.split("/").filter(Boolean);
-  if (parts.length === 0 || RESERVED_PREFIXES.has(parts[0].toLowerCase())) {
+  if (parts.length > 3 || parts.length && RESERVED_PREFIXES.has(parts[0].toLowerCase())) {
     return context.next();
+  }
+  if (wantsSsr(context.request, url)) {
+    try {
+      const page = describePage(parts, await loadCatalog(), url);
+      if (page) return renderPage(page, url.origin, context.request.method);
+    } catch (error) {
+      console.error("[Morgann Music Clips] Erreur SSR :", error);
+    }
   }
   const targetPath = TEMPLATES[parts.length];
   if (!targetPath) {
@@ -667,7 +851,7 @@ var jsonError = /* @__PURE__ */ __name(async (request, env, _ctx, middlewareCtx)
 }, "jsonError");
 var middleware_miniflare3_json_error_default = jsonError;
 
-// ../.wrangler/tmp/bundle-9AFrWx/middleware-insertion-facade.js
+// ../.wrangler/tmp/bundle-lxzN4U/middleware-insertion-facade.js
 var __INTERNAL_WRANGLER_MIDDLEWARE__ = [
   middleware_ensure_req_body_drained_default,
   middleware_miniflare3_json_error_default
@@ -699,7 +883,7 @@ function __facade_invoke__(request, env, ctx, dispatch, finalMiddleware) {
 }
 __name(__facade_invoke__, "__facade_invoke__");
 
-// ../.wrangler/tmp/bundle-9AFrWx/middleware-loader.entry.ts
+// ../.wrangler/tmp/bundle-lxzN4U/middleware-loader.entry.ts
 var __Facade_ScheduledController__ = class ___Facade_ScheduledController__ {
   constructor(scheduledTime, cron, noRetry) {
     this.scheduledTime = scheduledTime;

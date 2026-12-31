@@ -526,7 +526,7 @@
                 ]);
 
                 const artists = artistsRes.artists || [];
-                const releases = releasesRes.map(c => ({ ...c, artistName: c.artiste, coverUrl: c.cover }));
+                const releases = releasesRes.map(c => ({ ...c, artistName: c.artiste, coverUrl: c.releaseCover || c.cover }));
 
                 let artist = null;
                 if (targetSlug) {
@@ -623,7 +623,7 @@
                 defaultAvatar;
 
             applyFlippedBackdrop(backgroundSource);
-            window.MMNavbarColors?.setFromImage(backgroundSource);
+            window.MMColorAmbience?.fromImage(backgroundSource);
 
             if (bannerUrl) {
                 headerContainer.innerHTML = `

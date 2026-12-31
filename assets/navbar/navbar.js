@@ -51,10 +51,7 @@
             <header class="mm-navbar-wrap">
                 <nav class="mm-navbar" aria-label="Navigation principale">
                     <a class="mm-brand" href="/">
-                        <span class="mm-brand-mark">
-                            <img src="/assets/img/logo.svg" alt="Morgann Music Clips">
-                        </span>
-                        <span>Clips</span>
+                        <img class="mm-brand-logo" src="/assets/img/logo-txt.png" alt="Morgann Music Clips">
                     </a>
                     <div class="mm-nav-links">${navLinksHtml}</div>
                     <div class="mm-nav-actions">
