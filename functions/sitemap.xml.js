@@ -55,6 +55,7 @@ export async function onRequest(context) {
         const artistPaths = new Set();
         const releasePaths = new Set();
         const clipPaths = new Set();
+        const videos = new Map();
 
         for (const clip of rawClips) {
             if (clip.statut !== "en ligne") continue;
@@ -69,16 +70,28 @@ export async function onRequest(context) {
 
             artistPaths.add(`/${artistSlug}/`);
             releasePaths.add(releasePath);
-            clipPaths.add(`${releasePath}${trackSlug}/?clip=${encodeURIComponent(clip.id)}`);
+            const clipPath = `${releasePath}${trackSlug}/?clip=${encodeURIComponent(clip.id)}`;
+            clipPaths.add(clipPath);
+
+            const thumbnail = clip.thumbnail || release?.coverUrl || release?.cover_url;
+            if (thumbnail && clip.url_video) {
+                videos.set(clipPath, `
+    <video:video>
+      <video:thumbnail_loc>${escapeXml(thumbnail)}</video:thumbnail_loc>
+      <video:title>${escapeXml(`${titre} de ${artiste} (clip)`)}</video:title>
+      <video:description>${escapeXml(`Regardez le clip ${titre} de ${artiste} sur Morgann Music Clips.`)}</video:description>
+      <video:content_loc>${escapeXml(clip.url_video)}</video:content_loc>
+    </video:video>`);
+            }
         }
 
         const origin = new URL(context.request.url).origin;
         const paths = [...artistPaths, ...releasePaths, ...clipPaths];
         const urls = paths.map((path) => {
             const loc = escapeXml(new URL(path, origin).toString());
-            return `  <url>\n    <loc>${loc}</loc>\n  </url>`;
+            return `  <url>\n    <loc>${loc}</loc>${videos.get(path) || ""}\n  </url>`;
         });
-        const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`;
+        const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${urls.join("\n")}\n</urlset>`;
 
         return new Response(context.request.method === "HEAD" ? null : body, {
             headers: {

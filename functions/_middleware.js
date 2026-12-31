@@ -59,6 +59,13 @@ async function fetchJson(path) {
     return response.json();
 }
 
+/* Dates D1 en UTC, sans fuseau : Google en attend un */
+function isoDate(value) {
+    if (!value) return undefined;
+    const text = String(value).replace(" ", "T");
+    return /(Z|[+-]\d\d:?\d\d)$/.test(text) ? text : `${text}Z`;
+}
+
 /* Clips en ligne, reliés à leur sortie */
 async function loadCatalog() {
     const [clipsData, releasesData] = await Promise.all([
@@ -160,7 +167,7 @@ ${clip.credits ? `<p>Crédits : ${escapeHtml(clip.credits)}</p>` : ""}`,
             description,
             thumbnailUrl: image,
             contentUrl: clip.url_video || undefined,
-            uploadDate: clip.created_at ? String(clip.created_at).replace(" ", "T") : undefined
+            uploadDate: isoDate(clip.created_at)
         }
     };
 }
@@ -203,7 +210,9 @@ function renderPage(page, origin, method) {
 <main>
 <h1>${title}</h1>
 <p>${description}</p>
-<img src="${image}" alt="${title}" style="max-width:480px">
+${page.video
+    ? `<video src="${escapeHtml(page.video)}" poster="${image}" controls preload="metadata" width="1280" height="720" style="max-width:100%;height:auto"></video>`
+    : `<img src="${image}" alt="${title}" style="max-width:480px">`}
 ${page.body}
 </main>
 </body>

@@ -46,6 +46,7 @@ async function onRequest(context) {
     const artistPaths = /* @__PURE__ */ new Set();
     const releasePaths = /* @__PURE__ */ new Set();
     const clipPaths = /* @__PURE__ */ new Set();
+    const videos = /* @__PURE__ */ new Map();
     for (const clip of rawClips) {
       if (clip.statut !== "en ligne") continue;
       const release = releasesById.get(Number(clip.release_id));
@@ -58,18 +59,29 @@ async function onRequest(context) {
       const releasePath = `/${artistSlug}/${releaseSlug}/`;
       artistPaths.add(`/${artistSlug}/`);
       releasePaths.add(releasePath);
-      clipPaths.add(`${releasePath}${trackSlug}/?clip=${encodeURIComponent(clip.id)}`);
+      const clipPath = `${releasePath}${trackSlug}/?clip=${encodeURIComponent(clip.id)}`;
+      clipPaths.add(clipPath);
+      const thumbnail = clip.thumbnail || release?.coverUrl || release?.cover_url;
+      if (thumbnail && clip.url_video) {
+        videos.set(clipPath, `
+    <video:video>
+      <video:thumbnail_loc>${escapeXml(thumbnail)}</video:thumbnail_loc>
+      <video:title>${escapeXml(`${titre} de ${artiste} (clip)`)}</video:title>
+      <video:description>${escapeXml(`Regardez le clip ${titre} de ${artiste} sur Morgann Music Clips.`)}</video:description>
+      <video:content_loc>${escapeXml(clip.url_video)}</video:content_loc>
+    </video:video>`);
+      }
     }
     const origin = new URL(context.request.url).origin;
     const paths = [...artistPaths, ...releasePaths, ...clipPaths];
     const urls = paths.map((path) => {
       const loc = escapeXml(new URL(path, origin).toString());
       return `  <url>
-    <loc>${loc}</loc>
+    <loc>${loc}</loc>${videos.get(path) || ""}
   </url>`;
     });
     const body = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
 ${urls.join("\n")}
 </urlset>`;
     return new Response(context.request.method === "HEAD" ? null : body, {
@@ -136,6 +148,12 @@ async function fetchJson2(path) {
   return response.json();
 }
 __name(fetchJson2, "fetchJson");
+function isoDate(value) {
+  if (!value) return void 0;
+  const text = String(value).replace(" ", "T");
+  return /(Z|[+-]\d\d:?\d\d)$/.test(text) ? text : `${text}Z`;
+}
+__name(isoDate, "isoDate");
 async function loadCatalog() {
   const [clipsData, releasesData] = await Promise.all([
     fetchJson2("/api/clips"),
@@ -226,7 +244,7 @@ ${clip.credits ? `<p>Cr\xE9dits : ${escapeHtml(clip.credits)}</p>` : ""}`,
       description,
       thumbnailUrl: image,
       contentUrl: clip.url_video || void 0,
-      uploadDate: clip.created_at ? String(clip.created_at).replace(" ", "T") : void 0
+      uploadDate: isoDate(clip.created_at)
     }
   };
 }
@@ -267,7 +285,7 @@ function renderPage(page, origin, method) {
 <main>
 <h1>${title}</h1>
 <p>${description}</p>
-<img src="${image}" alt="${title}" style="max-width:480px">
+${page.video ? `<video src="${escapeHtml(page.video)}" poster="${image}" controls preload="metadata" width="1280" height="720" style="max-width:100%;height:auto"></video>` : `<img src="${image}" alt="${title}" style="max-width:480px">`}
 ${page.body}
 </main>
 </body>
@@ -851,7 +869,7 @@ var jsonError = /* @__PURE__ */ __name(async (request, env, _ctx, middlewareCtx)
 }, "jsonError");
 var middleware_miniflare3_json_error_default = jsonError;
 
-// ../.wrangler/tmp/bundle-lxzN4U/middleware-insertion-facade.js
+// ../.wrangler/tmp/bundle-Z0zQpL/middleware-insertion-facade.js
 var __INTERNAL_WRANGLER_MIDDLEWARE__ = [
   middleware_ensure_req_body_drained_default,
   middleware_miniflare3_json_error_default
@@ -883,7 +901,7 @@ function __facade_invoke__(request, env, ctx, dispatch, finalMiddleware) {
 }
 __name(__facade_invoke__, "__facade_invoke__");
 
-// ../.wrangler/tmp/bundle-lxzN4U/middleware-loader.entry.ts
+// ../.wrangler/tmp/bundle-Z0zQpL/middleware-loader.entry.ts
 var __Facade_ScheduledController__ = class ___Facade_ScheduledController__ {
   constructor(scheduledTime, cron, noRetry) {
     this.scheduledTime = scheduledTime;
